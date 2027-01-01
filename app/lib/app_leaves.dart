@@ -408,6 +408,8 @@ class _ChatThread extends StatefulWidget {
 class _ChatThreadState extends State<_ChatThread> {
   late List<Map<String, dynamic>> msgs;
   final ctrl = TextEditingController();
+  bool sending = false;
+  int? chatId;
 
   @override
   void initState() {
@@ -418,14 +420,69 @@ class _ChatThreadState extends State<_ChatThread> {
   @override
   void dispose() { ctrl.dispose(); super.dispose(); }
 
-  void _send(String text) {
+  Future<bool> _ensureShinaLogin() async {
+    if (await AppData.instance.shinaHasSession()) return true;
+    final username = TextEditingController();
+    final password = TextEditingController();
+    final server = TextEditingController(text: AppData.defaultShinaUrl);
+    final credentials = await showDialog<Map<String, String>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ورود به شینا'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: server, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'آدرس سرور شینا')),
+          const SizedBox(height: 8),
+          TextField(controller: username, autofocus: true, decoration: const InputDecoration(labelText: 'نام کاربری')),
+          const SizedBox(height: 8),
+          TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'رمز عبور')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+            'username': username.text, 'password': password.text, 'server': server.text,
+          }), child: const Text('ورود')),
+        ],
+      ),
+    );
+    final u = username.text;
+    final p = password.text;
+    final s = server.text;
+    username.dispose(); password.dispose(); server.dispose();
+    if (credentials == null) return false;
+    try {
+      await AppData.instance.shinaLogin(username: credentials['username'] ?? u, password: credentials['password'] ?? p, baseUrl: credentials['server'] ?? s);
+      return true;
+    } on DataError catch (e) {
+      if (mounted) setState(() => msgs.add({'sender': 'bot', 'text': e.message, 'time': 'خطا'}));
+      return false;
+    }
+  }
+
+  Future<void> _send(String text) async {
     final clean = text.trim();
-    if (clean.isEmpty) return;
-    setState(() {
-      msgs.add({'sender': 'user', 'text': clean, 'time': 'Now'});
-      msgs.add({'sender': 'bot', 'text': 'Got it: "$clean". Ready to help with next steps.', 'time': 'Now'});
-    });
+    if (clean.isEmpty || sending) return;
     ctrl.clear();
+    if (!await _ensureShinaLogin()) return;
+    if (!mounted) return;
+    setState(() {
+      sending = true;
+      msgs.add({'sender': 'user', 'text': clean, 'time': 'اکنون'});
+    });
+    try {
+      final result = await AppData.instance.shinaSendMessage(clean, chatId: chatId);
+      if (!mounted) return;
+      setState(() {
+        chatId = (result['chat_id'] as num?)?.toInt() ?? chatId;
+        msgs.add({'sender': 'bot', 'text': '${result['reply'] ?? ''}', 'time': 'شینا'});
+      });
+    } on DataError catch (e) {
+      if (mounted) setState(() => msgs.add({'sender': 'bot', 'text': e.message, 'time': 'خطا'}));
+    } catch (_) {
+      if (mounted) setState(() => msgs.add({'sender': 'bot', 'text': 'خطای غیرمنتظره در ارتباط با شینا.', 'time': 'خطا'}));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
   }
 
   @override
@@ -492,7 +549,7 @@ class _ChatThreadState extends State<_ChatThread> {
                   ),
                 ),
               ),
-              FilledButton(style: FilledButton.styleFrom(backgroundColor: widget.color), onPressed: () => _send(ctrl.text), child: const Text('Send')),
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: widget.color), onPressed: sending ? null : () => _send(ctrl.text), child: sending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('ارسال')),
             ]),
           ),
       ]),
