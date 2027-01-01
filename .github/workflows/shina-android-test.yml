@@ -47,32 +47,31 @@ jobs:
               raise SystemExit(f"Android Gradle file not found: {gradle}")
 
           source = gradle.read_text(encoding="utf-8")
-
           source, sdk_count = re.subn(
-              r"compileSdk\\s*=\\s*flutter\\.compileSdkVersion",
+              r"compileSdk\s*=\s*flutter\.compileSdkVersion",
               "compileSdk = 37",
               source,
               count=1,
           )
-          if sdk_count != 1 and not re.search(r"compileSdk\\s*=\\s*37\\b", source):
+          if sdk_count != 1 and not re.search(r"compileSdk\s*=\s*37\b", source):
               raise SystemExit("Could not set compileSdk to 37; generated Gradle template changed.")
 
-          match = re.search(r"compileOptions\\s*\\{([^}]*?)\\}", source, re.S)
+          match = re.search(r"compileOptions\s*\{([^}]*?)\}", source, re.S)
           if not match:
               raise SystemExit("compileOptions block not found in app/build.gradle.kts")
           options = match.group(1)
           if "isCoreLibraryDesugaringEnabled" not in options:
-              options = options.rstrip() + "\\n        isCoreLibraryDesugaringEnabled = true\\n      "
+              options = options.rstrip() + "\n        isCoreLibraryDesugaringEnabled = true\n      "
               source = source[:match.start(1)] + options + source[match.end(1):]
 
           dependency = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           if dependency not in source:
-              dep_match = re.search(r"dependencies\\s*\\{", source)
+              dep_match = re.search(r"dependencies\s*\{", source)
               if not dep_match:
-                  source += "\\n\\ndependencies {\\n" + dependency + "\\n}\\n"
+                  source += "\n\ndependencies {\n" + dependency + "\n}\n"
               else:
                   insert_at = dep_match.end()
-                  source = source[:insert_at] + "\\n" + dependency + source[insert_at:]
+                  source = source[:insert_at] + "\n" + dependency + source[insert_at:]
 
           gradle.write_text(source, encoding="utf-8")
           print("Configured compileSdk 37 and core library desugaring.")
