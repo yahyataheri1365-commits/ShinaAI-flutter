@@ -1,0 +1,5 @@
+analyzer:
+  exclude:
+    # Live Preview companion app: built with live/pubspec.yaml (adds the scanner) from a copy in lib/.
+    - live/**
+    - build/**

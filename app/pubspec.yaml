@@ -1,0 +1,53 @@
+name: app_runtime
+description: Runtime that renders a no-code app from assets/app.json
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+# Lines marked "# feature:<name>" are removed by the builder when the app doesn't use that feature
+# (template/stubs/<name>.dart then replaces lib/features/<name>.dart). See backend/src/build/builder.js.
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.0.17
+  url_launcher: ^6.3.0
+  shared_preferences: ^2.5.6
+  cached_network_image: ^4.1.1
+  video_player: ^2.14.1 # feature:video,videoedit
+  webview_flutter: ^4.14.1 # feature:webview
+  flutter_map: ^8.4.0 # feature:map
+  latlong2: ^0.10.1 # feature:map
+  mobile_scanner: ^7.5.1 # feature:scanner
+  image_picker: ^1.2.4 # feature:photo,videoedit
+  geolocator: ^14.2.0 # feature:location
+  share_plus: ^13.3.1 # feature:share,videoedit
+  flutter_local_notifications: ^23.0.4 # feature:notifications
+  timezone: ^0.11.0 # feature:notifications
+  pdfx: ^2.11.1 # feature:pdf
+  file_picker: ^13.6.3 # feature:files,loopaudio
+  record: ^6.2.0 # feature:audiorecord
+  path_provider: ^2.1.5 # feature:audiorecord,loopaudio,videoedit
+  pro_video_editor: ^2.67.4 # feature:videoedit
+  gal: ^2.3.2 # feature:videoedit
+  flutter_soloud: ^5.6.1 # feature:loopaudio
+  google_mlkit_document_scanner: ^0.7.2 # feature:docscan
+  local_auth: ^3.0.4 # feature:biometric
+  flutter_blue_plus: ^2.3.15 # feature:bluetooth
+  nfc_manager: ^4.2.1 # feature:nfc
+  device_info_plus: ">=10.0.0 <15.0.0" # feature:deviceinfo
+  package_info_plus: ">=8.0.0 <11.0.0" # feature:deviceinfo
+  permission_handler: ^12.0.0 # feature:permissions
+  flutter_contacts: ^2.6.0 # feature:contacts
+  qr_flutter: ^4.1.0 # feature:qrgen
+  app_links: ^7.2.2 # feature:deeplink
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/app.json
+    - assets/uploads/
