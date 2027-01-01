@@ -547,6 +547,11 @@ class DataError implements Exception {
     _shinaToken = prefs.getString('shina.accessToken') ?? '';
   }
 
+  Future<bool> shinaHasSession() async {
+    if (_shinaToken.isEmpty) await _loadShinaSession();
+    return _shinaToken.isNotEmpty;
+  }
+
   Future<void> shinaLogin({required String username, required String password, String? baseUrl}) async {
     final url = (baseUrl ?? _shinaBaseUrl).trim().replaceAll(RegExp(r'/+
     if (path.startsWith('/call/')) {
