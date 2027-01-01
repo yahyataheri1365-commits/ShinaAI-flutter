@@ -1,0 +1,52 @@
+name: Build Shina Android test APK
+
+on:
+  push:
+    branches:
+      - feat/shina-next-api-bridge
+    paths:
+      - "app/**"
+      - ".github/workflows/shina-android-test.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform scaffold when absent
+        working-directory: app
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms android --org com.oryqen --project-name shinaai .
+          fi
+
+      - name: Resolve packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build test APK
+        working-directory: app
+        run: flutter build apk --debug
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shinaai-android-test
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
